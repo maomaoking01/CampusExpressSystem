@@ -7,6 +7,8 @@ import com.campus.express.common.BusinessException;
 import com.campus.express.common.ExpressStatus;
 import com.campus.express.common.PageResult;
 import com.campus.express.dto.ExpressCreateDTO;
+import com.campus.express.dto.ExpressUpdateDTO;
+import com.campus.express.dto.StatusAdvanceDTO;
 import com.campus.express.entity.ExpressOrder;
 import com.campus.express.entity.ExpressStatusLog;
 import com.campus.express.mapper.ExpressOrderMapper;
@@ -109,6 +111,86 @@ public class ExpressServiceImpl implements ExpressService {
                 .eq(ExpressStatusLog::getOrderId, o.getId())
                 .orderByAsc(ExpressStatusLog::getId)));
         return vo;
+    }
+
+    @Override
+    public PageResult<ExpressOrder> adminPage(String orderNo, Integer status, String senderName,
+                                              long pageNum, long pageSize) {
+        LambdaQueryWrapper<ExpressOrder> w = new LambdaQueryWrapper<ExpressOrder>()
+                .like(StringUtils.hasText(orderNo), ExpressOrder::getOrderNo, orderNo)
+                .like(StringUtils.hasText(senderName), ExpressOrder::getSenderName, senderName)
+                .eq(status != null, ExpressOrder::getStatus, status)
+                .orderByDesc(ExpressOrder::getCreateTime);
+        Page<ExpressOrder> page = expressOrderMapper.selectPage(new Page<>(pageNum, Math.min(pageSize, 50)), w);
+        return PageResult.of(page);
+    }
+
+    @Override
+    public ExpressDetailVO detailForAdmin(Long id) {
+        ExpressOrder o = expressOrderMapper.selectById(id);
+        if (o == null) {
+            throw new BusinessException("寄件单不存在");
+        }
+        return buildDetail(o);
+    }
+
+    @Override
+    public ExpressOrder updateInfo(Long id, ExpressUpdateDTO dto) {
+        ExpressOrder o = expressOrderMapper.selectById(id);
+        if (o == null) {
+            throw new BusinessException("寄件单不存在");
+        }
+        if (o.getStatus() == ExpressStatus.CANCELLED || o.getStatus() == ExpressStatus.SIGNED) {
+            throw new BusinessException("已签收或已取消的寄件单不能再修改信息");
+        }
+        if (dto.getWeight() != null) {
+            o.setWeight(dto.getWeight());
+        }
+        if (dto.getFreight() != null) {
+            o.setFreight(dto.getFreight());
+        }
+        if (StringUtils.hasText(dto.getRemark())) {
+            o.setRemark(dto.getRemark());
+        }
+        expressOrderMapper.updateById(o);
+        return o;
+    }
+
+    @Override
+    public ExpressOrder advanceStatus(Long id, StatusAdvanceDTO dto, LoginVO operator) {
+        ExpressOrder o = expressOrderMapper.selectById(id);
+        if (o == null) {
+            throw new BusinessException("寄件单不存在");
+        }
+        int from = o.getStatus();
+        int to = dto.getToStatus();
+        if (!ExpressStatus.canAdvance(from, to)) {
+            throw new BusinessException("状态流转不合法，只能按「已登记 → 已揽收 → 运输中 → 已签收」顺序推进");
+        }
+        o.setStatus(to);
+        expressOrderMapper.updateById(o);
+        insertLog(o.getId(), from, to, operator.getId(), operator.getRealName(),
+                StringUtils.hasText(dto.getRemark()) ? dto.getRemark() : null);
+        return o;
+    }
+
+    @Override
+    public ExpressOrder cancelByAdmin(Long id, String reason, LoginVO operator) {
+        ExpressOrder o = expressOrderMapper.selectById(id);
+        if (o == null) {
+            throw new BusinessException("寄件单不存在");
+        }
+        int from = o.getStatus();
+        if (!ExpressStatus.cancellable(from)) {
+            throw new BusinessException("当前状态不可取消（已签收、已取消为终态）");
+        }
+        String finalReason = StringUtils.hasText(reason) ? reason : "管理员取消";
+        o.setStatus(ExpressStatus.CANCELLED);
+        o.setCancelTime(LocalDateTime.now());
+        o.setCancelReason(finalReason);
+        expressOrderMapper.updateById(o);
+        insertLog(o.getId(), from, ExpressStatus.CANCELLED, operator.getId(), operator.getRealName(), finalReason);
+        return o;
     }
 
     @Override

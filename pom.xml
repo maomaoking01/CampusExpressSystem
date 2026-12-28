@@ -13,6 +13,8 @@
   <groupId>com.campus</groupId>
   <artifactId>campus-express</artifactId>
   <version>1.0.0</version>
+  <!-- 使用 war 打包：JSP 页面在 spring-boot:run 与可执行 war 下均可正常编译运行 -->
+  <packaging>war</packaging>
   <name>campus-express</name>
   <description>校园快递驿站取件与寄件管理系统</description>
 
@@ -50,6 +52,21 @@
     <dependency>
       <groupId>org.springframework.security</groupId>
       <artifactId>spring-security-crypto</artifactId>
+    </dependency>
+
+    <!-- JSP 支持：内嵌 Tomcat 的 Jasper 编译器（版本由 Boot 父 POM 管理） -->
+    <dependency>
+      <groupId>org.apache.tomcat.embed</groupId>
+      <artifactId>tomcat-embed-jasper</artifactId>
+    </dependency>
+    <!-- JSTL 标签库（Jakarta 版本，配合 Boot 3 / Tomcat 10） -->
+    <dependency>
+      <groupId>jakarta.servlet.jsp.jstl</groupId>
+      <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.glassfish.web</groupId>
+      <artifactId>jakarta.servlet.jsp.jstl</artifactId>
     </dependency>
 
     <!-- Lombok -->

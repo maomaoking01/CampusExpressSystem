@@ -9,6 +9,11 @@ server:
 spring:
   application:
     name: campus-express
+  mvc:
+    view:
+      # JSP 视图解析：Controller 返回 "admin/inbound" -> /WEB-INF/views/admin/inbound.jsp
+      prefix: /WEB-INF/views/
+      suffix: .jsp
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     # 数据库连接信息用环境变量占位，本机开发走默认值；队友运行时按需覆盖

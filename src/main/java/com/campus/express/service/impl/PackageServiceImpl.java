@@ -152,6 +152,21 @@ public class PackageServiceImpl implements PackageService {
     }
 
     @Override
+    public Package remindToggle(Long id) {
+        Package p = packageMapper.selectById(id);
+        if (p == null) {
+            throw new BusinessException("包裹不存在");
+        }
+        if (p.getStatus() != PackageStatus.IN_STOCK) {
+            throw new BusinessException("已取件包裹无需催取");
+        }
+        p.setRemindFlag(p.getRemindFlag() != null && p.getRemindFlag() == 1 ? 0 : 1);
+        packageMapper.updateById(p);
+        p.setOverdue(isOverdue(p));
+        return p;
+    }
+
+    @Override
     public List<Package> myPackages(String tab, LoginVO student) {
         boolean taken = "taken".equals(tab);
         LambdaQueryWrapper<Package> w = new LambdaQueryWrapper<Package>()

@@ -45,4 +45,10 @@ public class AdminPackageController {
     public Result<Package> pickup(@PathVariable Long id, @Valid @RequestBody PickupDTO dto, HttpSession session) {
         return Result.ok(packageService.pickup(id, dto, LoginVO.current(session)));
     }
+
+    /** 催取标记切换：仅「待取」包裹可标记 */
+    @PostMapping("/{id}/remind")
+    public Result<Package> remindToggle(@PathVariable Long id) {
+        return Result.ok(packageService.remindToggle(id));
+    }
 }

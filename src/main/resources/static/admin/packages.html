@@ -73,9 +73,10 @@ const app = createApp({
       <el-table-column label="取件码" width="120">
         <template #default="s"><span class="pickup-code-text">{{ s.row.pickupCode }}</span></template>
       </el-table-column>
-      <el-table-column label="状态" width="110">
+      <el-table-column label="状态" width="140">
         <template #default="s">
           <el-tag v-if="s.row.overdue" type="danger">超期</el-tag>
+          <el-tag v-if="s.row.remindFlag === 1" type="warning">已催取</el-tag>
           <el-tag :type="s.row.status === 1 ? 'success' : 'warning'">{{ s.row.status === 1 ? '已取' : '待取' }}</el-tag>
         </template>
       </el-table-column>
@@ -85,6 +86,14 @@ const app = createApp({
       </el-table-column>
       <el-table-column label="取件时间" width="170">
         <template #default="s">{{ formatTime(s.row.takenTime) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="110" fixed="right">
+        <template #default="s">
+          <el-button v-if="s.row.status === 0" size="small" :type="s.row.remindFlag === 1 ? 'info' : 'warning'"
+                     @click="toggleRemind(s.row)">
+            {{ s.row.remindFlag === 1 ? '取消催取' : '标记催取' }}
+          </el-button>
+        </template>
       </el-table-column>
     </el-table>
     <el-pagination v-model:current-page="query.pageNum" v-model:page-size="query.pageSize"
@@ -146,12 +155,20 @@ const app = createApp({
       load();
     };
 
+    // 催取标记切换（仅待取包裹）
+    const toggleRemind = function (row) {
+      api.post('/api/admin/packages/' + row.id + '/remind').then(function (body) {
+        row.remindFlag = body.data.remindFlag;
+        ElementPlus.ElMessage.success(body.data.remindFlag === 1 ? '已标记催取' : '已取消催取标记');
+      }).catch(function () {});
+    };
+
     checkLogin('ADMIN').then(function (admin) {
       adminName.value = admin.realName;
       load();
     }).catch(function () {});
 
-    return { activeMenu, adminName, query, data, load, search, resetQuery, formatTime };
+    return { activeMenu, adminName, query, data, load, search, resetQuery, toggleRemind, formatTime };
   },
 });
 

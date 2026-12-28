@@ -42,6 +42,30 @@ function registerIcons(app) {
 }
 
 /**
+ * 校验登录态与角色（role 传 'ADMIN' / 'STUDENT' / 不传）；
+ * 未登录或角色不符时提示并自动跳回登录页
+ */
+function checkLogin(role) {
+  return api.get('/api/auth/me').then(function (body) {
+    if (role && body.data.role !== role) {
+      ElementPlus.ElMessage.warning('账号角色不符，请使用对应账号登录');
+      throw new Error('role mismatch');
+    }
+    return body.data;
+  }).catch(function (e) {
+    setTimeout(function () { location.href = '/login.html'; }, 800);
+    throw e;
+  });
+}
+
+/**
+ * 寄件/包裹状态标签映射（后端状态码 -> 中文文案）
+ */
+const STATUS_TEXT = {
+  0: '已登记', 1: '已揽收', 2: '运输中', 3: '已签收', 4: '已取消'
+};
+
+/**
  * 退出登录：清 Session 后回登录页
  */
 function doLogout() {

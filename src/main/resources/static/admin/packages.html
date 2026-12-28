@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>包裹查询 - 校园快递驿站管理端</title>
+  <link rel="stylesheet" href="/lib/element-plus/index.css">
+  <link rel="stylesheet" href="/admin/common.css">
+  <script src="/lib/vue/vue.global.prod.js"></script>
+  <script src="/lib/element-plus/index.full.min.js"></script>
+  <script src="/lib/element-plus/zh-cn.min.js"></script>
+  <script src="/lib/element-plus/icons/index.iife.min.js"></script>
+  <script src="/lib/axios/axios.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/admin/common.js"></script>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const { createApp, ref, reactive } = Vue;
+
+const app = createApp({
+  template: `${ADMIN_LAYOUT_PRE}
+
+  <el-card class="admin-card">
+    <div class="card-title">筛选条件</div>
+    <el-form inline>
+      <el-form-item label="快递单号">
+        <el-input v-model="query.expressNo" placeholder="模糊查询" clearable style="width: 160px" @keyup.enter="search" />
+      </el-form-item>
+      <el-form-item label="手机号">
+        <el-input v-model="query.receiverPhone" placeholder="模糊查询" clearable style="width: 140px" @keyup.enter="search" />
+      </el-form-item>
+      <el-form-item label="收件人">
+        <el-input v-model="query.receiverName" placeholder="模糊查询" clearable style="width: 120px" @keyup.enter="search" />
+      </el-form-item>
+      <el-form-item label="取件码">
+        <el-input v-model="query.pickupCode" placeholder="精确查询" clearable style="width: 120px" @keyup.enter="search" />
+      </el-form-item>
+      <el-form-item label="状态">
+        <el-select v-model="query.status" clearable placeholder="全部" style="width: 100px">
+          <el-option label="待取" :value="0" />
+          <el-option label="已取" :value="1" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="入库日期">
+        <el-date-picker v-model="query.dateRange" type="daterange" range-separator="至"
+                        start-placeholder="开始" end-placeholder="结束"
+                        value-format="YYYY-MM-DD" style="width: 240px" />
+      </el-form-item>
+      <el-form-item label="仅超期">
+        <el-switch v-model="query.overdueOnly" />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+  </el-card>
+
+  <el-card class="admin-card">
+    <div class="card-title">查询结果（共 {{ data.total }} 条）</div>
+    <el-table :data="data.list" v-loading="data.loading" stripe>
+      <el-table-column prop="expressNo" label="快递单号" min-width="150" />
+      <el-table-column prop="company" label="快递公司" width="100" />
+      <el-table-column prop="receiverName" label="收件人" width="90" />
+      <el-table-column prop="receiverPhone" label="手机号" width="120" />
+      <el-table-column label="学号" width="110">
+        <template #default="s">{{ s.row.receiverStudentNo || '-' }}</template>
+      </el-table-column>
+      <el-table-column prop="shelfNo" label="货架/格口" width="100" />
+      <el-table-column label="取件码" width="120">
+        <template #default="s"><span class="pickup-code-text">{{ s.row.pickupCode }}</span></template>
+      </el-table-column>
+      <el-table-column label="状态" width="110">
+        <template #default="s">
+          <el-tag v-if="s.row.overdue" type="danger">超期</el-tag>
+          <el-tag :type="s.row.status === 1 ? 'success' : 'warning'">{{ s.row.status === 1 ? '已取' : '待取' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="inOperator" label="入库经办" width="90" />
+      <el-table-column label="入库时间" width="170">
+        <template #default="s">{{ formatTime(s.row.inboundTime) }}</template>
+      </el-table-column>
+      <el-table-column label="取件时间" width="170">
+        <template #default="s">{{ formatTime(s.row.takenTime) }}</template>
+      </el-table-column>
+    </el-table>
+    <el-pagination v-model:current-page="query.pageNum" v-model:page-size="query.pageSize"
+                   :total="data.total" :page-sizes="[10, 20, 50]" layout="total, sizes, prev, pager, next"
+                   style="margin-top: 14px; justify-content: flex-end" @change="load" />
+  </el-card>
+
+  ${ADMIN_LAYOUT_POST}`,
+
+  setup() {
+    const activeMenu = '/admin/packages.html';
+    const adminName = ref('');
+
+    const query = reactive({
+      expressNo: '', receiverPhone: '', receiverName: '', pickupCode: '',
+      status: null, dateRange: null, overdueOnly: false, pageNum: 1, pageSize: 10,
+    });
+    const data = reactive({ list: [], total: 0, loading: false });
+
+    const buildParams = function () {
+      return {
+        pageNum: query.pageNum,
+        pageSize: query.pageSize,
+        expressNo: query.expressNo || undefined,
+        receiverPhone: query.receiverPhone || undefined,
+        receiverName: query.receiverName || undefined,
+        pickupCode: query.pickupCode || undefined,
+        status: query.status === null || query.status === '' ? undefined : query.status,
+        startDate: query.dateRange ? query.dateRange[0] : undefined,
+        endDate: query.dateRange ? query.dateRange[1] : undefined,
+        overdueOnly: query.overdueOnly ? 1 : undefined,
+      };
+    };
+
+    const load = function () {
+      data.loading = true;
+      api.get('/api/admin/packages', { params: buildParams() }).then(function (body) {
+        data.list = body.data.records;
+        data.total = body.data.total;
+      }).catch(function () {}).finally(function () {
+        data.loading = false;
+      });
+    };
+
+    const search = function () {
+      query.pageNum = 1;
+      load();
+    };
+
+    const resetQuery = function () {
+      query.expressNo = '';
+      query.receiverPhone = '';
+      query.receiverName = '';
+      query.pickupCode = '';
+      query.status = null;
+      query.dateRange = null;
+      query.overdueOnly = false;
+      query.pageNum = 1;
+      load();
+    };
+
+    checkLogin('ADMIN').then(function (admin) {
+      adminName.value = admin.realName;
+      load();
+    }).catch(function () {});
+
+    return { activeMenu, adminName, query, data, load, search, resetQuery, formatTime };
+  },
+});
+
+app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+registerIcons(app);
+app.mount('#app');
+</script>
+</body>
+</html>

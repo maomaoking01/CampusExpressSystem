@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 包裹服务实现
@@ -148,5 +149,18 @@ public class PackageServiceImpl implements PackageService {
         packageMapper.updateById(p);
         p.setOverdue(false);
         return p;
+    }
+
+    @Override
+    public List<Package> myPackages(String tab, LoginVO student) {
+        boolean taken = "taken".equals(tab);
+        LambdaQueryWrapper<Package> w = new LambdaQueryWrapper<Package>()
+                // 按学员注册手机号匹配其包裹
+                .eq(Package::getReceiverPhone, student.getPhone())
+                .eq(Package::getStatus, taken ? PackageStatus.TAKEN : PackageStatus.IN_STOCK)
+                .orderByDesc(taken ? Package::getTakenTime : Package::getInboundTime);
+        List<Package> list = packageMapper.selectList(w);
+        list.forEach(p -> p.setOverdue(isOverdue(p)));
+        return list;
     }
 }

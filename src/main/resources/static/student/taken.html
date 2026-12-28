@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>已取记录 - 校园快递驿站学员端</title>
+  <link rel="stylesheet" href="/lib/element-plus/index.css">
+  <link rel="stylesheet" href="/student/common.css">
+  <script src="/lib/vue/vue.global.prod.js"></script>
+  <script src="/lib/element-plus/index.full.min.js"></script>
+  <script src="/lib/element-plus/zh-cn.min.js"></script>
+  <script src="/lib/element-plus/icons/index.iife.min.js"></script>
+  <script src="/lib/axios/axios.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/student/common.js"></script>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const { createApp, ref, reactive } = Vue;
+
+const app = createApp({
+  template: `${STUDENT_LAYOUT_PRE}
+
+  <el-card class="student-card">
+    <div class="card-title">已取记录（共 {{ list.length }} 条）</div>
+    <el-table :data="list" v-loading="loading" stripe>
+      <el-table-column prop="expressNo" label="快递单号" min-width="150" />
+      <el-table-column prop="company" label="快递公司" width="110" />
+      <el-table-column prop="shelfNo" label="货架/格口" width="110" />
+      <el-table-column label="取件方式" width="110">
+        <template #default="s">
+          <el-tag v-if="s.row.isAgent === 1" type="warning">代取</el-tag>
+          <el-tag v-else type="success">本人</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="代取人" width="140">
+        <template #default="s">
+          <template v-if="s.row.isAgent === 1">
+            {{ s.row.agentName }}
+            <span v-if="s.row.agentRelation" style="color:#8c8c8c">（{{ s.row.agentRelation }}）</span>
+          </template>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="取件时间" width="170">
+        <template #default="s">{{ formatTime(s.row.takenTime) }}</template>
+      </el-table-column>
+      <el-table-column prop="takeOperator" label="核验经办" width="100" />
+    </el-table>
+    <el-empty v-if="!loading && list.length === 0" description="暂无已取记录" />
+  </el-card>
+
+  ${STUDENT_LAYOUT_POST}`,
+
+  setup() {
+    const activeMenu = '/student/taken.html';
+    const userName = ref('');
+    const loading = ref(false);
+    const list = ref([]);
+
+    const load = function () {
+      loading.value = true;
+      api.get('/api/student/packages', { params: { tab: 'taken' } }).then(function (body) {
+        list.value = body.data;
+      }).catch(function () {}).finally(function () {
+        loading.value = false;
+      });
+    };
+
+    checkLogin('STUDENT').then(function (user) {
+      userName.value = user.realName;
+      load();
+    }).catch(function () {});
+
+    return { activeMenu, userName, loading, list, load, formatTime };
+  },
+});
+
+app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+registerIcons(app);
+app.mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>取件核验 - 校园快递驿站管理端</title>
+  <link rel="stylesheet" href="/lib/element-plus/index.css">
+  <link rel="stylesheet" href="/admin/common.css">
+  <script src="/lib/vue/vue.global.prod.js"></script>
+  <script src="/lib/element-plus/index.full.min.js"></script>
+  <script src="/lib/element-plus/zh-cn.min.js"></script>
+  <script src="/lib/element-plus/icons/index.iife.min.js"></script>
+  <script src="/lib/axios/axios.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/admin/common.js"></script>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const { createApp, ref, reactive } = Vue;
+
+const app = createApp({
+  template: `${ADMIN_LAYOUT_PRE}
+
+  <el-card class="admin-card">
+    <div class="card-title">查找待取包裹</div>
+    <el-form inline>
+      <el-form-item label="取件码">
+        <el-input v-model="query.pickupCode" placeholder="6 位取件码" clearable style="width: 130px" @keyup.enter="search" />
+      </el-form-item>
+      <el-form-item label="快递单号">
+        <el-input v-model="query.expressNo" placeholder="模糊查询" clearable style="width: 160px" @keyup.enter="search" />
+      </el-form-item>
+      <el-form-item label="手机号">
+        <el-input v-model="query.receiverPhone" placeholder="模糊查询" clearable style="width: 140px" @keyup.enter="search" />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+  </el-card>
+
+  <el-card class="admin-card">
+    <div class="card-title">待取列表（共 {{ data.total }} 件）</div>
+    <el-table :data="data.list" v-loading="data.loading" stripe>
+      <el-table-column prop="expressNo" label="快递单号" min-width="150" />
+      <el-table-column prop="company" label="快递公司" width="100" />
+      <el-table-column prop="receiverName" label="收件人" width="90" />
+      <el-table-column prop="receiverPhone" label="手机号" width="120" />
+      <el-table-column prop="shelfNo" label="货架/格口" width="100" />
+      <el-table-column label="取件码" width="120">
+        <template #default="s"><span class="pickup-code-text">{{ s.row.pickupCode }}</span></template>
+      </el-table-column>
+      <el-table-column label="催取" width="80">
+        <template #default="s">
+          <el-tag v-if="s.row.remindFlag === 1" type="warning">已催取</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="入库时间" width="170">
+        <template #default="s">{{ formatTime(s.row.inboundTime) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="120" fixed="right">
+        <template #default="s">
+          <el-button type="primary" size="small" @click="openPickup(s.row)">核验取件</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <el-pagination v-model:current-page="query.pageNum" v-model:page-size="query.pageSize"
+                   :total="data.total" layout="total, prev, pager, next"
+                   style="margin-top: 14px; justify-content: flex-end" @current-change="load" />
+  </el-card>
+
+  <!-- 取件核验弹窗 -->
+  <el-dialog v-model="dialogVisible" title="取件核验" width="460px">
+    <el-descriptions :column="2" border size="small" style="margin-bottom: 16px">
+      <el-descriptions-item label="快递单号" :span="2">{{ current.expressNo }}</el-descriptions-item>
+      <el-descriptions-item label="收件人">{{ current.receiverName }}</el-descriptions-item>
+      <el-descriptions-item label="货架/格口">{{ current.shelfNo }}</el-descriptions-item>
+    </el-descriptions>
+    <el-form ref="pickupFormRef" :model="pickupForm" :rules="pickupRules" label-width="130px">
+      <el-form-item label="取件码" prop="pickupCode">
+        <el-input v-model="pickupForm.pickupCode" placeholder="请输入 6 位取件码" maxlength="6" />
+      </el-form-item>
+      <el-form-item label="手机号后4位" prop="phoneLast4">
+        <el-input v-model="pickupForm.phoneLast4" placeholder="请输入收件人手机号后 4 位" maxlength="4" />
+      </el-form-item>
+      <el-form-item label="取件方式">
+        <el-radio-group v-model="pickupForm.isAgent">
+          <el-radio :value="0">本人取件</el-radio>
+          <el-radio :value="1">他人代取</el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <template v-if="pickupForm.isAgent === 1">
+        <el-form-item label="代取人姓名" prop="agentName">
+          <el-input v-model="pickupForm.agentName" placeholder="请输入代取人姓名" clearable />
+        </el-form-item>
+        <el-form-item label="代取人手机号" prop="agentPhone">
+          <el-input v-model="pickupForm.agentPhone" clearable />
+        </el-form-item>
+        <el-form-item label="与收件人关系" prop="agentRelation">
+          <el-input v-model="pickupForm.agentRelation" placeholder="选填，如：同学、室友" clearable />
+        </el-form-item>
+      </template>
+    </el-form>
+    <template #footer>
+      <el-button @click="dialogVisible = false">取消</el-button>
+      <el-button type="primary" :loading="submitLoading" @click="submitPickup">确认取件</el-button>
+    </template>
+  </el-dialog>
+
+  ${ADMIN_LAYOUT_POST}`,
+
+  setup() {
+    const activeMenu = '/admin/pickup.html';
+    const adminName = ref('');
+    const dialogVisible = ref(false);
+    const submitLoading = ref(false);
+    const pickupFormRef = ref(null);
+
+    const query = reactive({ pickupCode: '', expressNo: '', receiverPhone: '', pageNum: 1, pageSize: 10 });
+    const data = reactive({ list: [], total: 0, loading: false });
+
+    const current = ref({});
+    const pickupForm = reactive({ pickupCode: '', phoneLast4: '', isAgent: 0, agentName: '', agentPhone: '', agentRelation: '' });
+    const pickupRules = {
+      pickupCode: [{ required: true, message: '请输入取件码', trigger: 'blur' }],
+      phoneLast4: [{ required: true, message: '请输入手机号后 4 位', trigger: 'blur' }],
+      agentName: [{ required: true, message: '代取需填写代取人姓名', trigger: 'blur' }],
+      agentPhone: [
+        { required: true, message: '代取需填写代取人手机号', trigger: 'blur' },
+        { pattern: /^1\d{10}$/, message: '代取人手机号格式不正确', trigger: 'blur' },
+      ],
+    };
+
+    const load = function () {
+      data.loading = true;
+      api.get('/api/admin/packages', {
+        params: {
+          pageNum: query.pageNum,
+          pageSize: query.pageSize,
+          status: 0,
+          pickupCode: query.pickupCode || undefined,
+          expressNo: query.expressNo || undefined,
+          receiverPhone: query.receiverPhone || undefined,
+        },
+      }).then(function (body) {
+        data.list = body.data.records;
+        data.total = body.data.total;
+      }).catch(function () {}).finally(function () {
+        data.loading = false;
+      });
+    };
+
+    const search = function () {
+      query.pageNum = 1;
+      load();
+    };
+
+    const resetQuery = function () {
+      query.pickupCode = '';
+      query.expressNo = '';
+      query.receiverPhone = '';
+      query.pageNum = 1;
+      load();
+    };
+
+    const openPickup = function (row) {
+      current.value = row;
+      pickupForm.pickupCode = '';
+      pickupForm.phoneLast4 = '';
+      pickupForm.isAgent = 0;
+      pickupForm.agentName = '';
+      pickupForm.agentPhone = '';
+      pickupForm.agentRelation = '';
+      dialogVisible.value = true;
+    };
+
+    const submitPickup = function () {
+      pickupFormRef.value.validate().then(function () {
+        submitLoading.value = true;
+        api.post('/api/admin/packages/' + current.value.id + '/pickup', pickupForm).then(function (body) {
+          ElementPlus.ElMessage.success('取件成功：' + body.data.expressNo);
+          dialogVisible.value = false;
+          load();
+        }).catch(function () {}).finally(function () {
+          submitLoading.value = false;
+        });
+      }).catch(function () {});
+    };
+
+    checkLogin('ADMIN').then(function (admin) {
+      adminName.value = admin.realName;
+      load();
+    }).catch(function () {});
+
+    return {
+      activeMenu, adminName, dialogVisible, submitLoading, pickupFormRef,
+      query, data, current, pickupForm, pickupRules,
+      load, search, resetQuery, openPickup, submitPickup, formatTime,
+    };
+  },
+});
+
+app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+registerIcons(app);
+app.mount('#app');
+</script>
+</body>
+</html>

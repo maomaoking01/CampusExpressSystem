@@ -8,6 +8,7 @@ import com.campus.express.common.PageResult;
 import com.campus.express.common.PackageStatus;
 import com.campus.express.dto.PackageInboundDTO;
 import com.campus.express.dto.PackageQueryDTO;
+import com.campus.express.dto.PickupDTO;
 import com.campus.express.entity.Package;
 import com.campus.express.mapper.PackageMapper;
 import com.campus.express.service.PackageService;
@@ -103,5 +104,49 @@ public class PackageServiceImpl implements PackageService {
     private boolean isOverdue(Package p) {
         return p.getStatus() == PackageStatus.IN_STOCK
                 && p.getInboundTime().isBefore(LocalDateTime.now().minusDays(overdueDays));
+    }
+
+    @Override
+    public Package pickup(Long id, PickupDTO dto, LoginVO operator) {
+        Package p = packageMapper.selectById(id);
+        if (p == null) {
+            throw new BusinessException("包裹不存在");
+        }
+        // 防止重复取件：仅「待取」状态可核验
+        if (p.getStatus() != PackageStatus.IN_STOCK) {
+            throw new BusinessException("该包裹已取件，请勿重复核验");
+        }
+        // 核验取件码
+        if (!p.getPickupCode().equals(dto.getPickupCode())) {
+            throw new BusinessException("取件码不正确，请核对后重试");
+        }
+        // 核验收件人手机号后 4 位
+        String phone = p.getReceiverPhone() == null ? "" : p.getReceiverPhone();
+        String last4 = phone.length() >= 4 ? phone.substring(phone.length() - 4) : phone;
+        if (!last4.equals(dto.getPhoneLast4())) {
+            throw new BusinessException("手机号后 4 位不正确，请核对后重试");
+        }
+        // 代取：补录代取人信息；核验仍以收件人取件码 + 手机后 4 位为准
+        if (dto.getIsAgent() != null && dto.getIsAgent() == 1) {
+            if (!StringUtils.hasText(dto.getAgentName())) {
+                throw new BusinessException("代取需填写代取人姓名");
+            }
+            if (!StringUtils.hasText(dto.getAgentPhone()) || !dto.getAgentPhone().matches("1\\d{10}")) {
+                throw new BusinessException("代取人手机号格式不正确");
+            }
+            p.setIsAgent(1);
+            p.setAgentName(dto.getAgentName());
+            p.setAgentPhone(dto.getAgentPhone());
+            p.setAgentRelation(StringUtils.hasText(dto.getAgentRelation()) ? dto.getAgentRelation() : null);
+        } else {
+            p.setIsAgent(0);
+        }
+        // 写入取件信息
+        p.setStatus(PackageStatus.TAKEN);
+        p.setTakenTime(LocalDateTime.now());
+        p.setTakeOperator(operator.getRealName());
+        packageMapper.updateById(p);
+        p.setOverdue(false);
+        return p;
     }
 }

@@ -20,13 +20,13 @@
 2. 建库建表（自动创建 `campus_express` 库与 4 张表）：
 
    ```bash
-   mysql -uroot -p < src/main/resources/db/init.sql
+   mysql -uroot -p --default-character-set=utf8mb4 < db/init.sql
    ```
 
    可选：灌入演示数据（会**清空**并重写全部业务数据，含学员/管理员/包裹/寄件单）：
 
    ```bash
-   mysql -uroot -p < src/main/resources/db/demo-data.sql
+   mysql -uroot -p --default-character-set=utf8mb4 < db/demo-data.sql
    ```
 
 3. 数据库连接在 `src/main/resources/application.yml`，支持环境变量覆盖（`DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD`），默认 `localhost:3306` + `root/123456`；服务端口为 **8081**。
@@ -83,11 +83,14 @@
 
 ## 数据库表（4 张）
 
-`sys_user` 用户（学员/管理员共用）· `package` 包裹（入库+取件）· `express_order` 寄件单 · `express_status_log` 寄件状态流转记录，详见 `src/main/resources/db/init.sql`。
+`sys_user` 用户（学员/管理员共用）· `package` 包裹（入库+取件）· `express_order` 寄件单 · `express_status_log` 寄件状态流转记录，详见 `db/init.sql`。
 
 ## 目录结构
 
 ```
+db/
+├── init.sql                # 建库建表脚本（MySQL 8.0）
+└── demo-data.sql           # 演示数据（清空重灌）
 src/main/java/com/campus/express/
 ├── CampusExpressApplication.java   # 启动类
 ├── common/      # Result 统一响应、PageResult 分页、异常、角色/状态常量
@@ -106,8 +109,6 @@ src/main/webapp/WEB-INF/views/
 └── jspf/*.jsp              # 侧边栏公共片段（EL 读取 Session 登录用户）
 src/main/resources/
 ├── application.yml         # JSP 视图前缀、数据源（环境变量占位）、超期天数
-├── db/init.sql             # 建库建表脚本
-├── db/demo-data.sql        # 演示数据（清空重灌）
 └── static/css|js           # app.css 全站样式、api.js（fetch 封装/toast/弹窗/分页）
 ```
 

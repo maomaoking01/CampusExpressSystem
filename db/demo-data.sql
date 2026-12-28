@@ -2,11 +2,12 @@
 -- 校园快递驿站 演示数据脚本（MySQL 8.0）
 -- 注意：本脚本会【清空并重写】全部业务数据（含管理员），仅用于演示/答辩
 -- 使用方式：
---   "D:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -uroot -p < db/demo-data.sql
+--   "D:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 < db/demo-data.sql
 -- 演示账号：管理员 admin / 123456；学员 2024001~2024008 / 123456
 -- 时间均按 NOW() 相对计算，超期（默认 3 天）逻辑任何时间执行都成立
 -- =============================================================
 
+SET NAMES utf8mb4;
 USE campus_express;
 
 TRUNCATE TABLE express_status_log;

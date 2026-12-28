@@ -1,9 +1,10 @@
 -- =============================================================
 -- 校园快递驿站取件与寄件管理系统 建库建表脚本（MySQL 8.0）
 -- 使用方式：
---   "D:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -uroot -p < db/init.sql
+--   "D:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe" -uroot -p --default-character-set=utf8mb4 < db/init.sql
 -- =============================================================
 
+SET NAMES utf8mb4;
 CREATE DATABASE IF NOT EXISTS campus_express DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 USE campus_express;
 

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学员列表 - 校园快递驿站管理端</title>
+  <link rel="stylesheet" href="/lib/element-plus/index.css">
+  <link rel="stylesheet" href="/admin/common.css">
+  <script src="/lib/vue/vue.global.prod.js"></script>
+  <script src="/lib/element-plus/index.full.min.js"></script>
+  <script src="/lib/element-plus/zh-cn.min.js"></script>
+  <script src="/lib/element-plus/icons/index.iife.min.js"></script>
+  <script src="/lib/axios/axios.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/admin/common.js"></script>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const { createApp, ref, reactive } = Vue;
+
+const app = createApp({
+  template: `${ADMIN_LAYOUT_PRE}
+
+  <el-card class="admin-card">
+    <div class="card-title">学员列表（共 {{ data.total }} 人）</div>
+    <el-form inline>
+      <el-form-item label="关键词">
+        <el-input v-model="query.keyword" placeholder="学号 / 姓名 / 手机号" clearable
+                  style="width: 200px" @keyup.enter="search" />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="search">查询</el-button>
+        <el-button @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+    <el-table :data="data.list" v-loading="data.loading" stripe>
+      <el-table-column prop="username" label="学号" width="130" />
+      <el-table-column prop="realName" label="姓名" width="110" />
+      <el-table-column prop="phone" label="手机号" width="140" />
+      <el-table-column label="待取件数" width="110">
+        <template #default="s">
+          <el-tag :type="s.row.waitingCount > 0 ? 'warning' : 'info'" size="small">{{ s.row.waitingCount }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="寄件单数" width="110">
+        <template #default="s">
+          <el-tag :type="s.row.expressCount > 0 ? 'primary' : 'info'" size="small">{{ s.row.expressCount }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="注册时间" min-width="170">
+        <template #default="s">{{ formatTime(s.row.createTime) }}</template>
+      </el-table-column>
+    </el-table>
+    <el-pagination v-model:current-page="query.pageNum" v-model:page-size="query.pageSize"
+                   :total="data.total" layout="total, prev, pager, next"
+                   style="margin-top: 14px; justify-content: flex-end" @current-change="load" />
+  </el-card>
+
+  ${ADMIN_LAYOUT_POST}`,
+
+  setup() {
+    const activeMenu = '/admin/students.html';
+    const adminName = ref('');
+    const query = reactive({ keyword: '', pageNum: 1, pageSize: 10 });
+    const data = reactive({ list: [], total: 0, loading: false });
+
+    const load = function () {
+      data.loading = true;
+      api.get('/api/admin/students', {
+        params: { pageNum: query.pageNum, pageSize: query.pageSize, keyword: query.keyword || undefined },
+      }).then(function (body) {
+        data.list = body.data.records;
+        data.total = body.data.total;
+      }).catch(function () {}).finally(function () {
+        data.loading = false;
+      });
+    };
+
+    const search = function () {
+      query.pageNum = 1;
+      load();
+    };
+
+    const resetQuery = function () {
+      query.keyword = '';
+      query.pageNum = 1;
+      load();
+    };
+
+    checkLogin('ADMIN').then(function (admin) {
+      adminName.value = admin.realName;
+      load();
+    }).catch(function () {});
+
+    return { activeMenu, adminName, query, data, load, search, resetQuery, formatTime };
+  },
+});
+
+app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+registerIcons(app);
+app.mount('#app');
+</script>
+</body>
+</html>

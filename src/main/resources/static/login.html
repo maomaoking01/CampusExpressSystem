@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 - 校园快递驿站</title>
+  <link rel="stylesheet" href="/lib/element-plus/index.css">
+  <script src="/lib/vue/vue.global.prod.js"></script>
+  <script src="/lib/element-plus/index.full.min.js"></script>
+  <script src="/lib/element-plus/zh-cn.min.js"></script>
+  <script src="/lib/element-plus/icons/index.iife.min.js"></script>
+  <script src="/lib/axios/axios.min.js"></script>
+  <script src="/js/common.js"></script>
+  <style>
+    body {
+      margin: 0; min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #eef4ff 0%, #f7f9fc 100%);
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    }
+    .login-card {
+      width: 420px; background: #fff; border-radius: 12px;
+      padding: 32px 36px 24px; box-shadow: 0 6px 24px rgba(31, 56, 88, .12);
+    }
+    .logo { text-align: center; margin-bottom: 16px; }
+    .logo .title { font-size: 24px; font-weight: 700; color: #2f54eb; letter-spacing: 2px; }
+    .logo .sub { font-size: 13px; color: #8c8c8c; margin-top: 6px; }
+    .submit-btn { width: 100%; margin-top: 4px; }
+    .footer-tip { text-align: center; font-size: 12px; color: #bfbfbf; margin-top: 14px; }
+  </style>
+</head>
+<body>
+<div id="app" class="login-card">
+  <div class="logo">
+    <div class="title">校园快递驿站</div>
+    <div class="sub">取件 · 寄件 一站式服务</div>
+  </div>
+
+  <el-tabs v-model="activeTab" stretch>
+    <!-- 登录 -->
+    <el-tab-pane label="登 录" name="login">
+      <el-form :model="loginForm" :rules="loginRules" ref="loginFormRef" label-position="top">
+        <el-form-item label="账号" prop="username">
+          <el-input v-model="loginForm.username" placeholder="学员学号或管理员账号" clearable>
+            <template #prefix><el-icon><User /></el-icon></template>
+          </el-input>
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input v-model="loginForm.password" type="password" placeholder="请输入密码" show-password
+                    @keyup.enter="doLogin">
+            <template #prefix><el-icon><Lock /></el-icon></template>
+          </el-input>
+        </el-form-item>
+        <el-button class="submit-btn" type="primary" size="large" :loading="loading" @click="doLogin">登 录</el-button>
+      </el-form>
+    </el-tab-pane>
+
+    <!-- 学员注册 -->
+    <el-tab-pane label="注 册" name="register">
+      <el-form :model="regForm" :rules="regRules" ref="regFormRef" label-position="top">
+        <el-form-item label="学号" prop="username">
+          <el-input v-model="regForm.username" placeholder="6-15 位数字" clearable></el-input>
+        </el-form-item>
+        <el-form-item label="姓名" prop="realName">
+          <el-input v-model="regForm.realName" placeholder="请输入真实姓名" clearable></el-input>
+        </el-form-item>
+        <el-form-item label="手机号" prop="phone">
+          <el-input v-model="regForm.phone" placeholder="用于匹配您的包裹与取件核验" clearable></el-input>
+        </el-form-item>
+        <el-form-item label="密码" prop="password">
+          <el-input v-model="regForm.password" type="password" placeholder="6-20 位" show-password></el-input>
+        </el-form-item>
+        <el-form-item label="确认密码" prop="confirmPassword">
+          <el-input v-model="regForm.confirmPassword" type="password" show-password
+                    @keyup.enter="doRegister"></el-input>
+        </el-form-item>
+        <el-button class="submit-btn" type="primary" size="large" :loading="loading" @click="doRegister">注 册</el-button>
+      </el-form>
+    </el-tab-pane>
+  </el-tabs>
+
+  <div class="footer-tip">注册仅面向学员；管理员账号由驿站统一分配</div>
+</div>
+
+<script>
+const { createApp, ref, reactive } = Vue;
+
+const app = createApp({
+  setup() {
+    const activeTab = ref('login');
+    const loading = ref(false);
+    const loginFormRef = ref(null);
+    const regFormRef = ref(null);
+
+    const loginForm = reactive({ username: '', password: '' });
+    const regForm = reactive({ username: '', realName: '', phone: '', password: '', confirmPassword: '' });
+
+    const loginRules = {
+      username: [{ required: true, message: '请输入账号', trigger: 'blur' }],
+      password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+    };
+
+    const regRules = {
+      username: [
+        { required: true, message: '请输入学号', trigger: 'blur' },
+        { pattern: /^\d{6,15}$/, message: '学号须为 6-15 位数字', trigger: 'blur' },
+      ],
+      realName: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+      phone: [
+        { required: true, message: '请输入手机号', trigger: 'blur' },
+        { pattern: /^1\d{10}$/, message: '手机号格式不正确', trigger: 'blur' },
+      ],
+      password: [{ required: true, min: 6, max: 20, message: '密码长度须为 6-20 位', trigger: 'blur' }],
+      confirmPassword: [{
+        validator: function (rule, value, callback) {
+          if (value === regForm.password) callback();
+          else callback(new Error('两次输入的密码不一致'));
+        },
+        trigger: 'blur',
+      }],
+    };
+
+    /** 登录：成功后按角色跳转对应端首页 */
+    const doLogin = function () {
+      loginFormRef.value.validate().then(function () {
+        loading.value = true;
+        api.post('/api/auth/login', loginForm).then(function (body) {
+          const role = body.data.role;
+          ElementPlus.ElMessage.success('登录成功');
+          setTimeout(function () {
+            location.href = role === 'ADMIN' ? '/admin/index.html' : '/student/index.html';
+          }, 400);
+        }).catch(function () {
+          loading.value = false;
+        });
+      }).catch(function () {});
+    };
+
+    /** 学员注册：成功后切回登录页签并预填学号 */
+    const doRegister = function () {
+      regFormRef.value.validate().then(function () {
+        loading.value = true;
+        api.post('/api/auth/register', {
+          username: regForm.username,
+          realName: regForm.realName,
+          phone: regForm.phone,
+          password: regForm.password,
+        }).then(function () {
+          ElementPlus.ElMessage.success('注册成功，请登录');
+          loginForm.username = regForm.username;
+          loginForm.password = '';
+          regForm.password = '';
+          regForm.confirmPassword = '';
+          activeTab.value = 'login';
+        }).catch(function () {}).finally(function () {
+          loading.value = false;
+        });
+      }).catch(function () {});
+    };
+
+    return { activeTab, loading, loginFormRef, regFormRef, loginForm, regForm, loginRules, regRules, doLogin, doRegister };
+  },
+});
+
+app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+registerIcons(app);
+app.mount('#app');
+</script>
+</body>
+</html>

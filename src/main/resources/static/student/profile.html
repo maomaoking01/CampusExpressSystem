@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>个人信息 - 校园快递驿站学员端</title>
+  <link rel="stylesheet" href="/lib/element-plus/index.css">
+  <link rel="stylesheet" href="/student/common.css">
+  <script src="/lib/vue/vue.global.prod.js"></script>
+  <script src="/lib/element-plus/index.full.min.js"></script>
+  <script src="/lib/element-plus/zh-cn.min.js"></script>
+  <script src="/lib/element-plus/icons/index.iife.min.js"></script>
+  <script src="/lib/axios/axios.min.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/student/common.js"></script>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const { createApp, ref, reactive } = Vue;
+
+const app = createApp({
+  template: `${STUDENT_LAYOUT_PRE}
+
+  <el-card class="student-card">
+    <div class="card-title">基本信息</div>
+    <el-descriptions :column="2" border style="max-width: 640px">
+      <el-descriptions-item label="学号">{{ user.username }}</el-descriptions-item>
+      <el-descriptions-item label="角色">学员</el-descriptions-item>
+      <el-descriptions-item label="姓名">{{ user.realName }}</el-descriptions-item>
+      <el-descriptions-item label="手机号">{{ user.phone }}</el-descriptions-item>
+      <el-descriptions-item label="注册时间" :span="2">{{ formatTime(user.createTime) }}</el-descriptions-item>
+    </el-descriptions>
+    <div style="margin-top: 16px">
+      <el-button type="primary" @click="openEdit">修改资料</el-button>
+    </div>
+    <el-alert type="warning" :closable="false" style="margin-top: 16px; max-width: 640px"
+              title="手机号用于匹配您的包裹与取件核验，修改后只能匹配新入库包裹，请谨慎修改" />
+  </el-card>
+
+  <el-card class="student-card">
+    <div class="card-title">修改密码</div>
+    <el-form ref="pwdFormRef" :model="pwdForm" :rules="pwdRules" label-width="90px" style="max-width: 420px">
+      <el-form-item label="原密码" prop="oldPassword">
+        <el-input v-model="pwdForm.oldPassword" type="password" show-password />
+      </el-form-item>
+      <el-form-item label="新密码" prop="newPassword">
+        <el-input v-model="pwdForm.newPassword" type="password" show-password placeholder="6-20 位" />
+      </el-form-item>
+      <el-form-item label="确认新密码" prop="confirmPassword">
+        <el-input v-model="pwdForm.confirmPassword" type="password" show-password />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" :loading="pwdLoading" @click="submitPwd">修改密码</el-button>
+      </el-form-item>
+    </el-form>
+  </el-card>
+
+  <!-- 修改资料弹窗 -->
+  <el-dialog v-model="editVisible" title="修改资料" width="420px">
+    <el-form ref="editFormRef" :model="editForm" :rules="editRules" label-width="80px">
+      <el-form-item label="姓名" prop="realName">
+        <el-input v-model="editForm.realName" maxlength="32" clearable />
+      </el-form-item>
+      <el-form-item label="手机号" prop="phone">
+        <el-input v-model="editForm.phone" maxlength="11" clearable />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="editVisible = false">取消</el-button>
+      <el-button type="primary" :loading="editLoading" @click="submitEdit">保存</el-button>
+    </template>
+  </el-dialog>
+
+  ${STUDENT_LAYOUT_POST}`,
+
+  setup() {
+    const activeMenu = '/student/profile.html';
+    const userName = ref('');
+    const user = ref({});
+    const editVisible = ref(false);
+    const editLoading = ref(false);
+    const editFormRef = ref(null);
+    const pwdFormRef = ref(null);
+    const pwdLoading = ref(false);
+
+    const editForm = reactive({ realName: '', phone: '' });
+    const editRules = {
+      realName: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+      phone: [
+        { required: true, message: '请输入手机号', trigger: 'blur' },
+        { pattern: /^1\d{10}$/, message: '手机号格式不正确', trigger: 'blur' },
+      ],
+    };
+    const pwdForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' });
+    const pwdRules = {
+      oldPassword: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
+      newPassword: [{ required: true, min: 6, max: 20, message: '密码长度须为 6-20 位', trigger: 'blur' }],
+      confirmPassword: [{
+        validator: function (rule, value, callback) {
+          if (value === pwdForm.newPassword) callback();
+          else callback(new Error('两次输入的密码不一致'));
+        },
+        trigger: 'blur',
+      }],
+    };
+
+    const openEdit = function () {
+      editForm.realName = user.value.realName || '';
+      editForm.phone = user.value.phone || '';
+      editVisible.value = true;
+    };
+
+    const submitEdit = function () {
+      editFormRef.value.validate().then(function () {
+        editLoading.value = true;
+        api.put('/api/auth/me', { realName: editForm.realName, phone: editForm.phone }).then(function (body) {
+          user.value = Object.assign({}, user.value, body.data);
+          userName.value = body.data.realName;
+          ElementPlus.ElMessage.success('资料已更新');
+          editVisible.value = false;
+        }).catch(function () {}).finally(function () {
+          editLoading.value = false;
+        });
+      }).catch(function () {});
+    };
+
+    const submitPwd = function () {
+      pwdFormRef.value.validate().then(function () {
+        pwdLoading.value = true;
+        api.put('/api/auth/me', { oldPassword: pwdForm.oldPassword, newPassword: pwdForm.newPassword })
+          .then(function () {
+            ElementPlus.ElMessageBox.alert('密码修改成功，请使用新密码重新登录', '提示', { type: 'success' })
+              .then(doLogout).catch(doLogout);
+          }).catch(function () {}).finally(function () {
+            pwdLoading.value = false;
+          });
+      }).catch(function () {});
+    };
+
+    checkLogin('STUDENT').then(function (u) {
+      userName.value = u.realName;
+      user.value = u;
+    }).catch(function () {});
+
+    return {
+      activeMenu, userName, user, editVisible, editLoading, editFormRef, editForm, editRules,
+      pwdFormRef, pwdForm, pwdRules, pwdLoading, openEdit, submitEdit, submitPwd, formatTime,
+    };
+  },
+});
+
+app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+registerIcons(app);
+app.mount('#app');
+</script>
+</body>
+</html>

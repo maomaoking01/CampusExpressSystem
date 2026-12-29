@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>我的待取包裹 - 校园快递驿站学员端</title>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/jspf/student-side.jsp">
@@ -25,7 +25,8 @@
   </div>
 </div>
 
-<script src="/js/api.js"></script>
+<script>window.CTX='${pageContext.request.contextPath}';</script>
+  <script src="${pageContext.request.contextPath}/js/api.js"></script>
 <script>
 var list = [];
 

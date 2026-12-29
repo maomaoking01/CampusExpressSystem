@@ -21,6 +21,9 @@ node_modules/
 dist/
 .env.local
 
+# Smart Tomcat local runtime
+.smarttomcat/
+
 # OS
 .DS_Store
 Thumbs.db

@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>登录 - 校园快递驿站</title>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
 </head>
 <body>
 <div class="login-wrap">
@@ -60,7 +60,8 @@
   </div>
 </div>
 
-<script src="/js/api.js"></script>
+<script>window.CTX='${pageContext.request.contextPath}';</script>
+  <script src="${pageContext.request.contextPath}/js/api.js"></script>
 <script>
 function switchTab(tab) {
   document.getElementById('tab-login').classList.toggle('active', tab === 'login');
@@ -77,7 +78,7 @@ function doLogin() {
   apiPost('/api/auth/login', { username: username, password: password }).then(function (data) {
     toast('登录成功', 'success');
     setTimeout(function () {
-      location.href = data.role === 'ADMIN' ? '/admin' : '/student';
+      location.href = (window.CTX || '') + (data.role === 'ADMIN' ? '/admin' : '/student');
     }, 300);
   }).catch(function () {});
 }

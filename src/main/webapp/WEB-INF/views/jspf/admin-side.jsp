@@ -7,12 +7,12 @@
     <div class="logo-sub">管理端 · 快递驿站工作台</div>
   </div>
   <nav class="menu">
-    <a class="menu-item ${param.active == 'index' ? 'active' : ''}" href="/admin"><span class="mi">📊</span>数据看板</a>
-    <a class="menu-item ${param.active == 'inbound' ? 'active' : ''}" href="/admin/inbound"><span class="mi">📥</span>包裹入库</a>
-    <a class="menu-item ${param.active == 'pickup' ? 'active' : ''}" href="/admin/pickup"><span class="mi">✅</span>取件核验</a>
-    <a class="menu-item ${param.active == 'packages' ? 'active' : ''}" href="/admin/packages"><span class="mi">🔍</span>包裹查询</a>
-    <a class="menu-item ${param.active == 'express' ? 'active' : ''}" href="/admin/express"><span class="mi">📤</span>寄件管理</a>
-    <a class="menu-item ${param.active == 'students' ? 'active' : ''}" href="/admin/students"><span class="mi">👥</span>学员列表</a>
+    <a class="menu-item ${param.active == 'index' ? 'active' : ''}" href="${pageContext.request.contextPath}/admin"><span class="mi">📊</span>数据看板</a>
+    <a class="menu-item ${param.active == 'inbound' ? 'active' : ''}" href="${pageContext.request.contextPath}/admin/inbound"><span class="mi">📥</span>包裹入库</a>
+    <a class="menu-item ${param.active == 'pickup' ? 'active' : ''}" href="${pageContext.request.contextPath}/admin/pickup"><span class="mi">✅</span>取件核验</a>
+    <a class="menu-item ${param.active == 'packages' ? 'active' : ''}" href="${pageContext.request.contextPath}/admin/packages"><span class="mi">🔍</span>包裹查询</a>
+    <a class="menu-item ${param.active == 'express' ? 'active' : ''}" href="${pageContext.request.contextPath}/admin/express"><span class="mi">📤</span>寄件管理</a>
+    <a class="menu-item ${param.active == 'students' ? 'active' : ''}" href="${pageContext.request.contextPath}/admin/students"><span class="mi">👥</span>学员列表</a>
   </nav>
   <div class="side-user">
     <div class="u-avatar">${empty sessionScope.loginUser ? '?' : fn:substring(sessionScope.loginUser.realName, 0, 1)}</div>

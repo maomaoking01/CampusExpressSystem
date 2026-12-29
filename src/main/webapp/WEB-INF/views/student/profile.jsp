@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>个人信息 - 校园快递驿站学员端</title>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/jspf/student-side.jsp">
@@ -64,7 +64,8 @@
   </div>
 </div>
 
-<script src="/js/api.js"></script>
+<script>window.CTX='${pageContext.request.contextPath}';</script>
+  <script src="${pageContext.request.contextPath}/js/api.js"></script>
 <script>
 function openEdit() {
   document.getElementById('e-realName').value = document.getElementById('d-realName').textContent;
@@ -94,7 +95,7 @@ function submitPwd() {
   if (confirm !== newPassword) { toast('两次输入的密码不一致', 'error'); return; }
   apiPut('/api/auth/me', { oldPassword: oldPassword, newPassword: newPassword }).then(function () {
     toast('密码修改成功，请重新登录', 'success');
-    setTimeout(function () { location.href = '/login'; }, 800);
+    setTimeout(function () { location.href = (window.CTX || '') + '/login'; }, 800);
   }).catch(function () {});
 }
 

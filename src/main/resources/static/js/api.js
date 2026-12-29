@@ -14,6 +14,7 @@ function toast(msg, type) {
 
 /** 统一请求封装：code !== 0 自动 toast 并 reject，成功返回 data 字段 */
 function apiRequest(method, url, body) {
+  url = (window.CTX || '') + url;
   return fetch(url, {
     method: method,
     headers: { 'Content-Type': 'application/json;charset=UTF-8' },
@@ -39,7 +40,7 @@ function apiPut(url, body) { return apiRequest('PUT', url, body || {}); }
 /** 退出登录 */
 function doLogout() {
   apiPost('/api/auth/logout').catch(function () {}).then(function () {
-    location.href = '/login';
+    location.href = (window.CTX || '') + '/login';
   });
 }
 

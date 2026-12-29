@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>数据看板 - 校园快递驿站管理端</title>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/jspf/admin-side.jsp">
@@ -29,15 +29,16 @@
 
   <div class="card" style="margin-top:16px">
     <div class="card-title">快捷入口</div>
-    <a class="btn btn-primary" href="/admin/inbound">包裹入库</a>
-    <a class="btn btn-success" href="/admin/pickup">取件核验</a>
-    <a class="btn btn-warn" href="/admin/packages?overdueOnly=1">查看滞留件</a>
-    <a class="btn" href="/admin/express">寄件管理</a>
-    <a class="btn" href="/admin/students">学员列表</a>
+    <a class="btn btn-primary" href="${pageContext.request.contextPath}/admin/inbound">包裹入库</a>
+    <a class="btn btn-success" href="${pageContext.request.contextPath}/admin/pickup">取件核验</a>
+    <a class="btn btn-warn" href="${pageContext.request.contextPath}/admin/packages?overdueOnly=1">查看滞留件</a>
+    <a class="btn" href="${pageContext.request.contextPath}/admin/express">寄件管理</a>
+    <a class="btn" href="${pageContext.request.contextPath}/admin/students">学员列表</a>
   </div>
 </div>
 
-<script src="/js/api.js"></script>
+<script>window.CTX='${pageContext.request.contextPath}';</script>
+  <script src="${pageContext.request.contextPath}/js/api.js"></script>
 <script>
 function load() {
   apiGet('/api/admin/stats/dashboard').then(function (data) {

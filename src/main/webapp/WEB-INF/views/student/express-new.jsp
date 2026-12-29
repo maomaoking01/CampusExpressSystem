@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>寄件登记 - 校园快递驿站学员端</title>
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
 </head>
 <body>
 <jsp:include page="/WEB-INF/views/jspf/student-side.jsp">
@@ -51,7 +51,8 @@
   </div>
 </div>
 
-<script src="/js/api.js"></script>
+<script>window.CTX='${pageContext.request.contextPath}';</script>
+  <script src="${pageContext.request.contextPath}/js/api.js"></script>
 <script>
 function submit() {
   var body = {
@@ -69,9 +70,9 @@ function submit() {
   if (!(body.weight > 0)) { toast('请填写重量', 'error'); return; }
   apiPost('/api/student/expresses', body).then(function (data) {
     confirmBox('登记成功', '寄件单号：' + data.orderNo + '，可在「我的寄件」中随时查看进度', function () {
-      location.href = '/student/express';
+      location.href = (window.CTX || '') + '/student/express';
     });
-    setTimeout(function () { location.href = '/student/express'; }, 2500);
+    setTimeout(function () { location.href = (window.CTX || '') + '/student/express'; }, 2500);
   }).catch(function () {});
 }
 
